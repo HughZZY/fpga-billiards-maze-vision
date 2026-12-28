@@ -1,0 +1,14 @@
+# Run with TD 6.2.1 from the build directory created by prepare.py.
+import_device ph1_35p.db -package PH1P35MDG324 -speed 3
+open_project camera.al -single_run
+load_run_param -run syn_1
+elaborate -top design_top_wrapper
+read_adc user_source/constraints_source/pin.adc
+read_sdc camera.sdc
+read_ip_adc -ip ddr2 -file user_source/hdl_source/ph1p35_ddr/ddr2/src/adc/ddr2.adc
+optimize_rtl
+optimize_gate
+export_db gate.db
+report_area -file gate_area.rpt -verbose
+report_timing_summary -file gate_timing.rpt
+exit

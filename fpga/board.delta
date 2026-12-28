@@ -1,0 +1,439 @@
+file 99c31a6c3d949e35848184c7cef3c11487e98fa5e803123e84541fbe96d98dbe constraints_source/pin.adc
+@@ 3 1
+@@ 10 2
++set_pin_assignment	{ I_button[0] }			{ LOCATION = D5; IOSTANDARD = LVCMOS33; PULLTYPE = PULLUP; }
++set_pin_assignment	{ I_button[1] }			{ LOCATION = A9; IOSTANDARD = LVCMOS33; PULLTYPE = PULLUP; }
++set_pin_assignment	{ I_button[2] }			{ LOCATION = B9; IOSTANDARD = LVCMOS33; PULLTYPE = PULLUP; }
++set_pin_assignment	{ I_button[3] }			{ LOCATION = C7; IOSTANDARD = LVCMOS33; PULLTYPE = PULLUP; }
+@@ 13 1
++# HX1P35B pin table and schematic sheets P01_FPGA/P05_GPIO: BANK32=3.3V.
+@@ 20 0
++# HX1P35A FT2232H B and YT8511 reset. R10 and R11 are reserved for RGMII.
++set_pin_assignment { I_uart_rx } { LOCATION = J1; IOSTANDARD = LVCMOS33; PULLTYPE = PULLUP; }
++set_pin_assignment { O_uart_tx } { LOCATION = H1; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_phy_rst } { LOCATION = V8; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++
++# HX1P35A OLED-free panel. SW6 physically routes DIG and SEL to the displays.
++set_pin_assignment { I_switch[0] } { LOCATION = A4; IOSTANDARD = LVCMOS33; PULLTYPE = NONE; }
++set_pin_assignment { I_switch[1] } { LOCATION = B4; IOSTANDARD = LVCMOS33; PULLTYPE = NONE; }
++set_pin_assignment { I_switch[2] } { LOCATION = E11; IOSTANDARD = LVCMOS33; PULLTYPE = NONE; }
++set_pin_assignment { I_switch[3] } { LOCATION = D11; IOSTANDARD = LVCMOS33; PULLTYPE = NONE; }
++set_pin_assignment { O_led[0] } { LOCATION = D10; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_led[1] } { LOCATION = E10; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_led[2] } { LOCATION = C6; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_led[3] } { LOCATION = D6; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[0] } { LOCATION = C9; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[1] } { LOCATION = C11; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[2] } { LOCATION = B11; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[3] } { LOCATION = E7; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[4] } { LOCATION = E6; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[5] } { LOCATION = B6; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[6] } { LOCATION = B7; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_seg[7] } { LOCATION = E5; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[0] } { LOCATION = G15; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[1] } { LOCATION = G14; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[2] } { LOCATION = A17; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[3] } { LOCATION = A18; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[4] } { LOCATION = B16; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[5] } { LOCATION = A15; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[6] } { LOCATION = B15; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
++set_pin_assignment { O_digit[7] } { LOCATION = A14; IOSTANDARD = LVCMOS33; DRIVESTRENGTH = 8; PULLTYPE = NONE; }
+file 552d8d86afd237666b30ae08f31247808e89eb024efde5efc670b82eb617a7dc hdl_source/audio_arc_calculate.v
+file b6d9d83a6b48952cc9531daf39bc6c6b94c4e45ddefe603908e9cb275533e50a hdl_source/awb.v
+file d03961d8efbdfab04cbf5d54f7561664fa45fbabe1af82bf5a6e41474eea1180 hdl_source/design_top_wrapper.v
+@@ 5 1
++
+@@ 12 1
++    input wire [3:0]  I_button,
++    input wire [3:0]  I_switch,
++    output wire [3:0] O_led,
++    output wire [7:0] O_seg, O_digit,
+@@ 14 1
++    input  wire       I_uart_rx,
++    output wire       O_uart_tx,
++    output wire       O_phy_rst,
++
+@@ 41 0
++    // Board has no reset switch on legacy R10. FPGA initial state holds PLL
++    // reset until the external system clock has run for 65536 cycles.
++    reg [15:0] power_count=16'd0;
++    wire power_ready=&power_count;
++    always @(posedge I_sys_clk) if(!power_ready) power_count<=power_count+1'b1;
++    reg [20:0] phy_delay=21'd0;
++    always @(posedge I_sys_clk) if(!(&phy_delay)) phy_delay<=phy_delay+1'b1;
++    assign O_phy_rst = &phy_delay;
++    wire [2:0] S_ae_state;
++    localparam integer PROC_TIMER_HZ = 50000000;
++
++    wire S_cfg_error,S_ae_cfg_error,S_ae_fault;
++    // Send the sticky camera-ready flag in the existing held status snapshot.
++    // The gain controller is limited to 16..80. Bit 15 can carry the flag
++    // across the clock boundary and is zero again in the UART gain field.
++    reg S_dbg_cam_cfg_seen;
++    wire [35:0] S_ae_mailbox;
++    wire [35:0] S_ae_status={S_ae_mailbox[35:16],1'b0,S_ae_mailbox[14:0]};
++    wire [23:0] metered_rgb;
++    wire meter_de,meter_sof,meter_hold,freeze_video;
++    (* async_reg="true" *) reg [1:0] freeze_sync;
++    always @(posedge S_ddr_clk or negedge S_rst_n)
++        if(!S_rst_n)freeze_sync<=0;
++        else freeze_sync<={freeze_sync[0],freeze_video};
++    wire S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync;
++    // video_out registers the read-enable and then its RGB output (two clocks).
++    // Request remains the original VTC DE, while all data consumers use this token.
++    assign S_vision_rd_req=S_hdmi_de;
++    vision_delay #(.WIDTH(5),.CYCLES(2)) u_ddr_read_token(
++      S_hdmi_pixel_clk,S_hdmi_rst_n,{S_hdmi_de,S_hdmi_user,S_hdmi_last,S_hdmi_hsync,S_hdmi_vsync},
++      {S_read_de,S_read_user,S_read_last,S_read_hsync,S_read_vsync});
++
++    vision_snapshot_cdc u_ae_status(.I_src_clk(S_24m_clk),.I_src_rst_n(S_rst_n),
++      .I_data({(S_ae_fault|S_cfg_error),S_ae_state,S_ae,S_dbg_cam_cfg_seen,S_ag[14:0]}),
++      .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(S_ae_mailbox));
++    reg capture_toggle,capture_fs_old;
++    (* async_reg="true" *) reg [2:0] capture_sync;
++    always @(posedge S_csi_rx_clk or negedge S_rst_n)
++      if(!S_rst_n) begin capture_toggle<=0;capture_fs_old<=0;end
++      else begin
++        capture_fs_old<=S_csi_frame_start;
++        if(S_csi_frame_start&&!capture_fs_old) capture_toggle<=~capture_toggle;
++      end
++    always @(posedge S_24m_clk or negedge S_rst_n)
++      if(!S_rst_n) capture_sync<=0;else capture_sync<={capture_sync[1:0],capture_toggle};
++
++    // PROC begins at CSI frame-start and ends at vision result publication.
++    // Gray coding permits a coherent sample of the system timer in HDMI clock.
++    reg [31:0] S_proc_ticks;
++    wire [31:0] S_proc_ticks_next = S_proc_ticks + 32'd1;
++    // Register the source Gray bus: a combinational binary-to-Gray encoder
++    // can glitch when several binary counter bits change on the same edge.
++    reg [31:0] S_proc_ticks_gray;
++    (* async_reg="true" *) reg [2:0] S_proc_capture_sync;
++    (* async_reg="true" *) reg [31:0] S_proc_ticks_gray_meta,S_proc_ticks_gray_hdmi;
++    (* async_reg="true" *) reg [31:0] S_proc_stamp_csi_meta,S_proc_stamp_csi;
++    reg [31:0] S_proc_capture_stamp;
++    wire [31:0] S_proc_ticks_hdmi;
++    function [31:0] gray_to_bin;
++        input [31:0] value;
++        integer gray_bit;
++        begin
++            gray_to_bin[31]=value[31];
++            for(gray_bit=30;gray_bit>=0;gray_bit=gray_bit-1)
++                gray_to_bin[gray_bit]=gray_to_bin[gray_bit+1]^value[gray_bit];
++        end
++    endfunction
++    always @(posedge I_sys_clk or negedge S_rst_n) begin
++        if(!S_rst_n) begin
++            S_proc_ticks<=32'd0; S_proc_ticks_gray<=32'd0;
++            S_proc_capture_sync<=3'd0; S_proc_capture_stamp<=32'd0;
++        end else begin
++            S_proc_ticks<=S_proc_ticks_next;
++            S_proc_ticks_gray<=S_proc_ticks_next ^ (S_proc_ticks_next >> 1);
++            S_proc_capture_sync<={S_proc_capture_sync[1:0],capture_toggle};
++            if(S_proc_capture_sync[2]^S_proc_capture_sync[1]) S_proc_capture_stamp<=S_proc_ticks;
++        end
++    end
++    always @(posedge S_csi_rx_clk or negedge S_rst_n)
++        if(!S_rst_n) begin S_proc_stamp_csi_meta<=0;S_proc_stamp_csi<=0;end
++        else begin S_proc_stamp_csi_meta<=S_proc_capture_stamp;S_proc_stamp_csi<=S_proc_stamp_csi_meta;end
++    always @(posedge S_hdmi_pixel_clk or negedge S_hdmi_rst_n)
++        if(!S_hdmi_rst_n) begin S_proc_ticks_gray_meta<=0;S_proc_ticks_gray_hdmi<=0;end
++        else begin S_proc_ticks_gray_meta<=S_proc_ticks_gray;S_proc_ticks_gray_hdmi<=S_proc_ticks_gray_meta;end
++    assign S_proc_ticks_hdmi=gray_to_bin(S_proc_ticks_gray_hdmi);
+@@ 94 1
+@@ 102 0
++    wire[127:0] S_frame_stamps;
++    wire[31:0]  S_video_frame_stamp;
+@@ 155 0
++    wire        S_vision_rd_req;
++    wire        S_vision_de;
++    wire        S_vision_fs;
++    wire        S_vision_last;
++
++    wire        S_vision_hsync;
++    wire        S_vision_vsync;
++    wire[23:0]  S_vision_rgb;
++
+@@ 159 1
++
+@@ 171 1
++
+@@ 197 2
+@@ 346 1
++
+@@ 368 1
++
+@@ 418 1
++        .reset    	 ( ~power_ready      ),
+@@ 433 11
++    // STA derives 24.074 MHz; use an upper clock bound so 100 ms is a minimum.
++    vision_auto_exposure_top #(.CTRL_CLK_HZ(24100000)) u_auto_exposure(
++      .I_video_clk(S_hdmi_pixel_clk),.I_video_rst_n(S_hdmi_rst_n),
++      .I_rgb(metered_rgb),.I_pixel_valid(meter_de),.I_frame_start(meter_sof),
++      .I_roi_valid(!meter_hold),.I_fg_valid(!meter_hold),.I_target_valid(1'b1),
++      .I_ctrl_clk(S_24m_clk),.I_ctrl_rst_n(S_rst_n),.I_capture_sof(capture_sync[2]^capture_sync[1]),
++      .I_cam_cfg_done(S_cam_cfg_done),.I_ae_cfg_done(S_ae_cfg_done),.I_ae_cfg_error(S_ae_cfg_error),
++      .O_ae_req(S_ae_req),.O_ae(S_ae),.O_ag(S_ag),.O_ae_state(S_ae_state),.O_fault(S_ae_fault));
+@@ 446 1
++      .CLK_DIV(241), .CTRL_CLK_HZ(24100000) // ~98.7 kHz at actual PLL frequency
+@@ 456 0
++      .O_cfg_error(S_cfg_error),.O_ae_cfg_error(S_ae_cfg_error),.O_ae_busy(),
+@@ 559 1
++)
++u_image_correction (
+@@ 611 0
++    wire [7:0] short_gray,full_gray,empty_gray;
++    wire [23:0] health;
++    wire [43:0] input_stats,input_stats_hdmi;
++    vision_snapshot_cdc #(.WIDTH(44)) u_input_stats(
++      .I_src_clk(S_csi_rx_clk),.I_src_rst_n(S_rst_n),.I_data(input_stats),
++      .I_dst_clk(S_hdmi_pixel_clk),.I_dst_rst_n(S_hdmi_rst_n),.I_request(S_read_user),.O_data(input_stats_hdmi));
++    oracle_health status_to_video(S_hdmi_pixel_clk,S_hdmi_rst_n,
++        {short_gray,full_gray,empty_gray},health);
+@@ 612 0
++        .O_short_gray(short_gray),.O_full_gray(full_gray),.O_input_stats(input_stats),
+@@ 618 0
++        .I_camera_frame_stamp ( S_proc_stamp_csi ),
+@@ 621 1
++		.I_display_pause      ( freeze_sync[1]                  ),
+@@ 625 0
++        .O_frame_stamps       ( S_frame_stamps        ),
+@@ 647 0
++        .O_empty_gray(empty_gray),
+@@ 653 0
++        .I_frame_stamps      ( S_frame_stamps       ),
++        .O_frame_stamp       ( S_video_frame_stamp  ),
+@@ 665 0
++
++    // ORACLE: DDR demand is kept on the original VTC cycle. Only registered
++    // pixels and the matching raster token travel through the compositor.
++    wire [7:0] camera_seen = {S_dbg_video_nonzero_seen,S_dbg_ddr_rd_seen_sync[1],
++        S_dbg_ddr_wr_seen_sync[1],S_dbg_mc_init_seen_sync[1],S_dbg_isp_seen_sync[1],
++        S_dbg_raw_seen_sync[1],S_dbg_csi_seen_sync[1],S_ae_mailbox[15]};
++    oracle_core u_oracle(
++        .clk(S_hdmi_pixel_clk),.rst_n(S_hdmi_rst_n),
++        .keys_n(I_button),.uart_rx(I_uart_rx),.uart_tx(O_uart_tx),
++        .switches(I_switch),.led(O_led),.segments(O_seg),.digits(O_digit),.ae_rgb(metered_rgb),.ae_de(meter_de),.ae_sof(meter_sof),.ae_freeze(meter_hold),.freeze_ddr(freeze_video),
++        .audit(input_stats_hdmi),.health(health),.seen(camera_seen),.exposure(S_ae_status),
++        .ticks(S_proc_ticks_hdmi),.stamp(S_video_frame_stamp),
++        .in_de(S_read_de),.in_sof(S_read_user),.in_eol(S_read_last),
++        .in_hs(S_read_hsync),.in_vs(S_read_vsync),.in_rgb(S_video_rd_data),
++        .out_de(S_vision_de),.out_sof(S_vision_fs),.out_eol(S_vision_last),
++        .out_hs(S_vision_hsync),.out_vs(S_vision_vsync),.out_rgb(S_vision_rgb)
++    );
++
+@@ 761 5
++        .I_video_vsync   ( S_vision_vsync     ),
++        .I_video_hsync   ( S_vision_hsync     ),
++        .I_video_de      ( S_vision_de        ),
++        .I_video_user    ( S_vision_fs        ),
++        .I_video_last    ( S_vision_last      ),
++        .I_video_rd_req  ( S_vision_rd_req    ),
+@@ 768 1
++        .I_video_rd_data ( S_vision_rgb       ),
+file 867e0b0bdd874bc383d00918c9e1be3fe01edf41f343b6a0d73e262776596a63 hdl_source/hdmi_1_4b_transmitter_core_wrapper.enc.v
+file f90f597c1fd7aa7b755cd7746773bd05e8f556bf4865abd4aebab5b15eb0e067 hdl_source/hdmi_mixer.v
+@@ 16 0
++    input wire        I_video_rd_req,
+@@ 39 1
++    assign O_video_rd_en = I_video_rd_req;
+file 416b082b0987001bdbc0a7e20a557cb8fb1dca34e25dc881e6d28a8cb3cf4300 hdl_source/hdmi_phy_warpper.v
+file e67830fa325d6d2dd39c59095942e5d74dc1544102c6dd611b2e6ea33229fa25 hdl_source/hdmi_tx.v
+@@ 143 1
++        .I_rst_n        ( ~I_rst      ),
+file 08904598b42c2e1a4836cd9fb3293bc6c791ea2f79e35c7663a33127dc97f47b hdl_source/I2S_receiver.v
+file 6bf43322799bd1b4a727f0571eae2224fcb4c1f8c72575cf005f0b3e56bd2df8 hdl_source/image_correction.v
+file b7e093e1e377f5a61a22216e9a4ec404068a3346923758297867b465679dacdd hdl_source/isp/csi_unpacket_2lane.v
+file b6acceb73cc76058d4afe6ec593360bae6701646fdda780a9264ada3befd5318 hdl_source/isp/data128_96/data128_96.v
+file c79a102378c70ce5faacbc46a62b5ae6eaac151b93891379eda2880a7d68fe30 hdl_source/isp/data96_128/data96_128.v
+file 53a4fc3dea805d59cee9bdab1a090c26c03eb555ab612a1a4698d810c1991baf hdl_source/isp/demosaic_4x_2_0/bilinear_interpolation.v
+file f52e1a6ef3da30b6b5342ed21fffc1651b9d0574fd3331215dbc0fb21476b83f hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_demosaic/blk_mem_gen_demosaic.v
+file 9488f4f3af1d7cd60574a6a115f6fe78416432810231ee50de51e27c844a0570 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_demosaic/blk_mem_gen_demosaic.xml
+file 15d9b59feac472cfdc73a0ab4bc78c76c8af7cc9bbd3f1b09b3c10623770a559 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_demosaic/Design.xml
+file b4b0392ba552c1631343ac2c7732075d9aa95460715723994aecabf399da8868 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_demosaic/DesignConfiguration.xml
+file 4c007b82769a2af9474683ec27711133c735ac776fd1f3d037d4eb00cc20a832 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_demosaic/RTL/ram_c36c2ca3b3a7.v
+file c6b2064638cf7217b792e8f880840f46151a1c83158dd6e96d8d4c63631432bd hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_zhenghe/blk_mem_gen_zhenghe.v
+file 48edbc23f5a159c7174d46cfb3f71d57726553d99ee9c7095d3913ecb3b7a6ef hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_zhenghe/blk_mem_gen_zhenghe.xml
+file dee91dfd99dee99429c37b0e7d57888c3aff5473464176c1d848573f08143ba4 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_zhenghe/Design.xml
+file abf427deb516260163dbfe3677440c5ba3b75ade76de7be5e13b9f02f65b2d33 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_zhenghe/DesignConfiguration.xml
+file facbb17d5cf7aa37e7cb63764780c2c7acc655ff421a766701c656adbb9f8c26 hdl_source/isp/demosaic_4x_2_0/blk_mem_gen_zhenghe/RTL/ram_d32970204f32.v
+file 95ff3eaa0e99fd1dbe63c153164e36faa1a97b19d071e4a0b0bb3936287f22d4 hdl_source/isp/demosaic_4x_2_0/demosaic.v
+file 57d2626ef83f555d027cc442fae0959a916cf1b0939c0115aaa9d414745f94c7 hdl_source/isp/demosaic_4x_2_0/line_buffer_demosaic.v
+file b77e678034af9968d0969655f403cac3b992412b109dba889e8ccb3f6f224975 hdl_source/isp/demosaic_4x_2_0/mipi_to_raw_converter.v
+file 28f19502f5a70b48e9bdeeaddcb84500052b7bd0c6e15b4da1ea9899265577c3 hdl_source/isp/demosaic_4x_2_0/raw_matrix_3x3_buffer.v
+file abcc6447ea9c47185b0e93b5acaef001f19e5ff99d0f80cc6e4cb4bb852a4bdd hdl_source/isp/demosaic_4x_2_0/zhenghe.v
+file 14f92faf87e4f8e8b42cc91aea8c11900f9702a033fb75d65be252fb3369e387 hdl_source/isp/isp_top.v
+@@ 14 1
++    output I_tready
+@@ 26 22
++  assign m_aixs_tready = O_tready;
++  // Keep the early frame preamble required by the input FIFO reset.
++  // All colour processing is downstream of DDR, at one pixel/clock.
++  wire [95:0] guarded_data;
++  wire guarded_valid;
++  vision_delay #(.WIDTH(98),.CYCLES(32)) preamble(
++    axi4s_video_aclk,I_rst_n,{m_aixs_tlast,m_aixs_tvalid,m_aixs_tdata_96},
++    {O_tlast,guarded_valid,guarded_data});
+@@ 77 17
+@@ 95 20
++  data_96bit_to_128bit u_data_96bit_to_128bit(
++    .I_clk(axi4s_video_aclk),.I_rst_n(I_rst_n),
++    .I_96b_frame_start(m_aixs_tuser),.I_96b_valid(guarded_valid),.I_96b_data(guarded_data),
++    .O_128b_frame_start(O_tuser),.O_128b_valid(O_tvalid),.O_128b_data(O_tdata));
+file 83f89d7f8e2b19322a7f6a8ddc0cae64fcbd83fed6b742c10f5d2339f59d30fd hdl_source/isp/raw10_unpacket_2lane.v
+file 8cd4d98799da50285bc381c16405aeb55eb4d28363e20b33836542a32539610e hdl_source/isp/uial2axis.v
+file 8832f59e7ba94bfb8cf31e4f5a772ef7177d5257a5a2532d53cbfa1d9b7f5cd9 hdl_source/key_remove_shakes.v
+file de9529321354f04837e051d0ec1681cf44783d4be3284703a788e081147500bc hdl_source/lane_lvds_10_1.v
+file feb0e79b852ce9ae3319bdd8cb563a3a829498e487f9252f89818482651ff527 hdl_source/mc_to_user_interface.v
+file 25a3581a512ad89bb43fed2758e32ce089ccca29dec445ef9b71da36423f217c hdl_source/mipi_dphy_rx/byte_aligner.enc.v
+file d98ae007d77ae262c0c34b53586a5aa8a840edc7dcdbfcc9091eb89cc68a6776 hdl_source/mipi_dphy_rx/byte_aligner_wrapper.enc.sv
+file 3824e224a0b0b4e2b37ca4ac5533002221bcaec2694ee86de5c0f1a104dffebb hdl_source/mipi_dphy_rx/channel_aligner.enc.v
+file c26aef5aeb40a767633efa21be4e5e59c25b91e79d0ea1f7c05d70a958771846 hdl_source/mipi_dphy_rx/channel_aligner_wrapper.enc.sv
+file bbf7a362273291a874793abbbd027a8d668c6281a4dd81240eae45572d5e5c92 hdl_source/mipi_dphy_rx/hs_detect.enc.v
+file 86b796060b0a133d1d10fc659b85c73ebfc98ebfa51904860a89ad5bdb68fe5a hdl_source/mipi_dphy_rx/mipi_dphy_rx_ph1p_mipiio_wrapper.sv
+file f957019576d22a8322889af73f8bfee07f46006959f9efcca0595bc8fa3234ae hdl_source/mipi_dphy_rx/ph1p_mipiio_rx_wrapper.v
+file 99910fcd06d61b728c4333f8eb15dd07b61db32af197ad3871995283461fe29e hdl_source/ph1p35_ddr/ddr2/ddr2.v
+file 1c0928264dcbc2217f7c1015042fc61e02bd444b727eac8b2e8f9bc4b89fc720 hdl_source/ph1p35_ddr/ddr2/ddr2.xml
+file 05f2df14236dae523772394418c4bfc68949fd9bc0c5a25fe9a5c82b815b3538 hdl_source/ph1p35_ddr/ddr2/Design.xml
+file a3b21234cb726166d33141f559b20bfdadea14b5f752e547b07e6ee8a8230fe5 hdl_source/ph1p35_ddr/ddr2/DesignConfiguration.xml
+file a206d148022c1a5bb46c37932714dc9d57fea32f39fdb344e060e9fc9c6ff1ce hdl_source/ph1p35_ddr/ddr2/ph1p_ddrmc_wrapper_63f4ac254419.v
+file 9b579aef1dd260789b02b7012ca9689af6280ec9af530a1a946c5ac0a8c43e81 hdl_source/ph1p35_ddr/ddr2/src/adc/ddr2.adc
+file 036a13cefc0014468cb7553aa43064a65bd2bf3008c25d2e495867fc5f43d329 hdl_source/ph1p35_ddr/ddr2/src/rtl/clk/ph1p_ddrphy_clk_top.v
+file ab08d9b46eff0e2acf0abaf5b57e999629894e1ba4f28d14f859c45a6b487fa7 hdl_source/ph1p35_ddr/ddr2/src/rtl/clk/ph1p_ddrphy_pll0.v
+file 9aafa4558b482ee93f926ad3f710a90ce1be99ddf8712752d1e1c48404f90ae0 hdl_source/ph1p35_ddr/ddr2/src/rtl/clk/ph1p_ddrphy_pll1.v
+file a0e0bc78eab01cd1815a04f246420b68b4a5a616c43c2f36988c4df94fc1b471 hdl_source/ph1p35_ddr/ddr2/src/rtl/include/ph1p_mis_define.vh
+file b4b6c9e5223852750d2a0d3a013447716a08c56055511afa517dce612380649f hdl_source/ph1p35_ddr/ddr2/src/rtl/init/ph1p_ddrphy_dram_init_ddr2.v
+file 19b4b773f7dae211b9b9adb73c3871d5b494345fbf684ce1b7dac9cd3cae512b hdl_source/ph1p35_ddr/ddr2/src/rtl/mc/alc_mc_top_all.enc.sv
+file cf1500a2d491c637a9150fb36fbc6de109e62cca5d8ff3c58dadf5f7f84472c6 hdl_source/ph1p35_ddr/ddr2/src/rtl/mc/alc_phy2mc_fifo_ctrl.v
+file 21795bf78115dbd04d7ec81f4f240832d8e7267fdebeddcb6be50d3cb95ab8b6 hdl_source/ph1p35_ddr/ddr2/src/rtl/misc/ph1p_ddr_fifo_dram_sync.v
+file 8db3d13deec253a2248899de81a7d1a382eacb7683f229732a28272ab9969c55 hdl_source/ph1p35_ddr/ddr2/src/rtl/misc/ph1p_ddrphy_sync_rst_gen.v
+file 2f5a00c5a364a4d37891042b4d4956a29b3990b3385512d20ede491c8ccf863b hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ddrphy_cfg_rom.txt
+file fbb70f7d53984ac052b29ded89fefde7c82a003484fc7fc60e0a816372c0de89 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/include/ph1p_ddrphy_board_delay.vh
+file 828cb1decead67b69ccd6540fc7c9b15b8daeb3b5f101f08c92d2a8a228f4acb hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/include/ph1p_ddrphy_bus_matrix.vh
+file 8e9bde3255e6a332fc43aae1414a29183b5e1ed650d3ef731fddd2dbbff21863 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/include/ph1p_ddrphy_ddrio.vh
+file 76439ab49aefb1e41d91d2d4ee12094ef362b1ac69a382b8faa5d3202842b7fb hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/include/ph1p_ddrphy_pad_type.vh
+file d48e70211a598a211ce0f9060c767c04148592b0ec1137017027bb741ad5b283 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy.v
+file cde632f73a4e58c1cf375f62626b26e144ef553926b5539b5eae08b655fecb12 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_apb_bridge.v
+file 96121f2a93a56127499518158b07b2db9deff29bbac464d3c077ab6a718a8f1c hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_bankref_cfg.v
+file ad7fa1a71337f4a3989cb619d77b770510c30c5b81f126f6661eaf65f01f710c hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_byte_wrapper.v
+file b3bd00df9d41b792d6f6a18b2be29c8ab363aeb3fb7dc88fe0be61dff8905abd hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_cmd_decode.v
+file 53c5eaad74abfc98bb0c2a4ede0a1863c8a34008da1955cf7ad397e151d0a9c1 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_cmd_execution.v
+file 82cdea3269662c94b82c675c8a7e110c1c1fc212775f4c696e876215e7ebd68e hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_cmd_wrapper.v
+file 0f335ebf3607a7823b90a6d6278dd3906fdf0e941c019c83186b2d017e613b49 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_dcu.v
+file b130b5b93bcc9fb8fb71a0e38a1000c86cb663ac1d72aef0a47215d8154ab32c hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_dcu_wrapper.v
+file c36a5925a09f8dafe5d49144cdc72fa85656602b3d4a944f587bbd0d9fa1d5a3 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_fast_init.v
+file 30cf679296790caa864d0ebbe6110a17b3c9b6bee529ef3cd6eeabe37da2dac1 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_fast_init_wrapper.v
+file fafa767b0a4d1f431dac6ea1461dc16aff2ea1169c8aa45a50a009117a90f5c4 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_init.v
+file 247c8a832efebf5c4733e599d7e2b19abc3687ca48b6317ea1fc882095768d95 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_mdl_cal.v
+file 0b583c987311deeadeeedd19dd51a04e8e14b227873e37f1ec8db8dd18b7c125 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_mdl_cal_wrapper.v
+file 2e26a87b37c99613bc61c52fd2482012a2f5bd8a662636f782418de5d9ce6928 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_rphase_ctl.v
+file 0780509185215671e361e6fcc47a0cd8a986c5f48b8a3e140faa8ec64ad62eee hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_top.v
+file 6e62e4e832b2b85859cdbd38d2d08dde9b8066670246c6c7ab6d675e0dd13680 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_wphase_ctl.v
+file 12ce7589375eb44f6e71d9d4280ae32cf2bb82ef7519a2ddaae01f7914ba0467 hdl_source/ph1p35_ddr/ddr2/src/rtl/phy/ph1p_ddrphy_wrapper.v
+file b64f54ddcca5ff29139f55cc2e9bfb388b3781c951eec156353dd6794171a49c hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_1066.vh
+file 50f8013ffd18e874a8917e633287e2c7803126c594e0f95bc582931a8e1aaab5 hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_1333.vh
+file 9ca837ef541e787058f3bbbdacb952b6d97a8fca315dc87dfc4db6561aedfd73 hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_400.vh
+file 78495997f24d6a890756101cadbd39ebdcd814ebc3981f190ae43cb319815c9c hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_533.vh
+file 66fde1491aeb55f212ccccbb174649b63029d4e63df5105515241765538518d5 hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_667.vh
+file 034f9fa434e52a7f6e38e3c5d8d01218bc87c60cc8463bdde6bc5c454e1b25ae hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_800.vh
+file 4b10686e72bcde0f3f2a25c28b31df92c3478a39257b16b28cf7f88572436dfe hdl_source/ph1p35_ddr/ddr2/src/rtl/timing/ddr2/ddr2_parameter.vh
+file 067ac86d88e35cb0c12e62816175542df2e907d244e86f92411611b83123736e hdl_source/ph1p35_ddr/ddr2/src/rtl/top/ph1p_ddrmc_top.v
+file adb6317927dfd09095073cad40be8e63d39ea3d941b4c790f2f483b1aed428d6 hdl_source/ph1p35_ddr/ddr2/src/sdc/ddr2.sdc
+file 891e2838ab36107b05bd23f67967f8ef3f9e9564f2fb022ec382f54e233e9e8d hdl_source/ph1p35_ddr/ph1p35_324_ddr_wrapper.v
+file b7a8156bc59bee5de2c1af20cb31079388ace1f4e767a18288a7dff8bae3d5fd hdl_source/signal_delay.v
+file 574a37980c5353c8079ae870b0b60df3429b78b301dc58fc97954b9fb79fbfd3 hdl_source/uics500_cfg/SC500GainTbl.v
+file 54c80188eb9713022ba28ee5df9a424480beee479dca29490a928d311992575e hdl_source/uics500_cfg/uics500reg.v
+@@ 42 1
++assign	REG_SIZE = 127;
+@@ 150 1
++		102:	REG_DATA = {16'h3e02, 8'h40}; // 2244 half-lines, 2*1127-10
+@@ 166 3
++		118:	REG_DATA = {16'h3e08, 8'h0f}; // legal 4x analog gain
++		119:	REG_DATA = {16'h3e09, 8'h20};
++		120:	REG_DATA = {16'h3e03, 8'h0b}; // manual analog gain control (SC500CS V1.8)
++		121:	REG_DATA = {16'h3e20, 8'h00}; // known exposure high bits
++		122:	REG_DATA = {16'h3e00, 8'h00};
++		123:	REG_DATA = {16'h3e06, 8'h00}; // unity digital gain
++		124:	REG_DATA = {16'h3e07, 8'h80};
++		125:	REG_DATA = {16'h326d, 8'h00}; // VTS high bits, VTS=0x000467
++		126:	REG_DATA = {16'h0100, 8'h01};
+@@ 175 1
+file 032df05881f9bd7c7cf86cc1381adcb739a18f8a8744ed06b1160ac294a6dc0d hdl_source/uics500_cfg/uii2c.v
+file 1938a5ace99f27c1cdb23b05ebd80aca26a973974c99d85374f436ddd1162273 hdl_source/uiisp_beta/ae_set.v
+file ef1f7a358f608a654234efb71924ba8f79c35d606aae46befed738cd198afbfa hdl_source/video_in.v
+@@ 10 0
++    input wire[31:0]   I_camera_frame_stamp,
+@@ 17 1
++    output wire [7:0] O_short_gray,O_full_gray,
++    output wire [43:0] O_input_stats,
++    output wire[1:0]   O_video_out_rp,     ///读指针
++    output reg[127:0]  O_frame_stamps,
+@@ 50 0
++    wire fifo_full;
++    wire [8:0] fifo_fill;
++    oracle_input_audit input_audit(I_camera_clk,I_rst_n,I_camera_frame_start,I_camera_valid,
++                                 fifo_full,fifo_fill,O_input_stats,O_full_gray);
++
+@@ 57 2
++        .full_flag  (fifo_full),
++        .wrusedw    (fifo_fill),
+@@ 119 1
++    // Associate the CSI-start timestamp with the DDR bank selected for this
++    // frame. The bundled value is stable for the complete camera frame.
+@@ 122 15
++            O_frame_stamps <= 128'd0;
++        else if(S_frame_start && !I_mipi_rx_error)
++            O_frame_stamps[S_video_in_wp*32 +: 32] <= I_camera_frame_stamp;
+@@ 138 0
++
++
++    oracle_commit publish(I_ddr_clk,I_rst_n,S_frame_start,O_ddr_user_wr_en,
++        S_video_in_wp,I_display_pause || I_mipi_rx_error,O_video_out_rp,O_short_gray);
+file 1bd84f808d9a9d67909d6aa2b4ab99680061c704d485f84a41401f5e19c30617 hdl_source/video_out.v
+@@ 11 0
++    input wire[127:0] I_frame_stamps,
++    output reg[31:0]  O_frame_stamp,
+@@ 20 0
++    output wire [7:0] O_empty_gray,
+@@ 42 0
++
++    oracle_event_count check_empty(I_dsi_clk,I_rst_n,
++        S_fifo_rd_en && S_fifo_emtpy && O_frame_stamp!=0,O_empty_gray);
+@@ 68 0
++    end
++
++    // The selected stamp is held for the entire displayed frame, so it can
++    // be sampled with the matching HDMI frame-start token.
++    always @(posedge I_ddr_clk or negedge I_rst_n) begin
++        if(!I_rst_n)
++            O_frame_stamp <= 32'd0;
++        else if(S_video_frame_start)
++            case(I_video_out_rp)
++                2'd0: O_frame_stamp <= I_frame_stamps[31:0];
++                2'd1: O_frame_stamp <= I_frame_stamps[63:32];
++                2'd2: O_frame_stamp <= I_frame_stamps[95:64];
++                default: O_frame_stamp <= I_frame_stamps[127:96];
++            endcase
+file c7deaea83ea04fae9caaf34644fe089aeba6dc54dee26c377aef1df44648e4db hdl_source/vtc/uivtc.v
+file 7cab7914392384bcc93a3daefe1dc038fc5cd88ac8f4306532fabb71740da93e ip_source/blk_mem_gen_awb_delay_signal/blk_mem_gen_awb_delay_signal.v
+file 2a4036c207ee38a5cc415e9df729333f00b82072c774ac911eb71a8855bcd423 ip_source/blk_mem_gen_awb_delay_signal/blk_mem_gen_awb_delay_signal.xml
+file e436f92f4c57a127cff592927c58dcec6901816ccd324d6a394dec3cdd1ef527 ip_source/blk_mem_gen_awb_delay_signal/Design.xml
+file fbd224d860d857522661f5dde1710438d95ff685832a1d61f39b8b77bd005f0b ip_source/blk_mem_gen_awb_delay_signal/DesignConfiguration.xml
+file 2dcda5edbc2764e38137bf47b9aa0ed601dcad32b150e5f135036ae92308a94b ip_source/blk_mem_gen_awb_delay_signal/ram_f84573da5ab5.v
+file 6c8d11f165aca0d4818325452b554ef11c11ff618e2e99473b50af32745afa62 ip_source/divider/divider.ipc
+file 9f7ddab1d4aa3419c81061c3f14448b1475d22aab02492b9bb67ca6a5842ee7d ip_source/divider/divider_gate.v
+file 3114453f50e939ce05153faffa7176aefeaafcf3c4cabde923b811ad3bac7455 ip_source/PLL/Design.xml
+file 890ccd3b2faf9f3a2b0d36bd26fe5bfc81cc3a6c8ba9b8110311b97f43d55f65 ip_source/PLL/DesignConfiguration.xml
+file 2f99e768a454bb5e9b51aebf6da4345c99201d055bb46dc343f0cd2fb0297c25 ip_source/PLL/PLL.v
+file cdd3123c372c914ee1f71c7ede955dc572eba871ebb5752d0ff3220d16b89707 ip_source/PLL/PLL.xml
+file 2f6f2560129b950c9f5a36136f128a9304ff858bf1bae0f2129ea0145d941a1e ip_source/PLL/RTL/ph1p_phy_pll_wrapper_25a56e5ce2f9.v
+file 73fb27576629befafb79a6fc5f7319186fd3730ab02b64230d39396b2eef8518 ip_source/w128_d512_fifo/Design.xml
+file aa7e1a92676245a06f76be11c89d1e6448350746169b2759f2048f2d5ffd43c6 ip_source/w128_d512_fifo/DesignConfiguration.xml
+file 75e5785ae0733b4ef7ce9a80d09f68419ceb0a6a5143baf866c5442ca310cb5e ip_source/w128_d512_fifo/soft_fifo_al_4057d6b76aa6.v
+file d8c23f200b61011541161d6f7a3afc73958defa23b46d11039c66f2e0e555235 ip_source/w128_d512_fifo/w128_d512_fifo.tcl
+file 5cd5f8e2216dd8989dc1e54d42b4da348dbb09f130bbe92deaa205db53a96bb4 ip_source/w128_d512_fifo/w128_d512_fifo.v
+file 168018c547dd95d242196199bdfb35d426265ad0df0a39288d23e0c4c8a4bdfc ip_source/w128_d512_fifo/w128_d512_fifo.xml
+file 9d55317fcafc1f7770a913def7546a9cf6d528e2e1f5d3053475fbf41e8e3d27 ip_source/w155_d512_fifo/Design.xml
+file fd3ac947078686af5ac2d07ae9e64b5cddaea3f796163a10c5c1079e47cccdee ip_source/w155_d512_fifo/DesignConfiguration.xml
+file cffdae59273ca6d7a4ab6473baa8cf94e81ab1900c4b9e358adca6e4b196114d ip_source/w155_d512_fifo/soft_fifo_al_f58e8b3e1f3d.v
+file d600bcd8e876691d6cf3a512650e7e69118fc8016e9fdf892ac85e4c63851e37 ip_source/w155_d512_fifo/w155_d512_fifo.v
+file c16f1a475e2c0c61e4d9f05598a753086ac4f95bb223997e2c686557b30285ea ip_source/w155_d512_fifo/w155_d512_fifo.xml

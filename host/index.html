@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="key" content="__KEY__">
+<title>上位机控制台</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/studio.css">
+<script src="/studio.js" defer></script>
+</head>
+<body>
+<header><div class="wrap">
+ <h1>上位机控制台</h1>
+ <nav aria-label="场景">
+  <button data-scene="0" class="on">台球</button><button data-scene="1">拦截</button>
+  <button data-scene="2">迷宫</button><button data-scene="3">图像处理</button>
+ </nav>
+ <div class="status"><button id="alignScene" hidden></button><button id="handoff" hidden>交给板卡</button><button id="pair">连接平板</button><span id="port">未连接</span><span id="fps"></span></div>
+</div></header>
+<main class="wrap">
+ <section id="standalone" hidden>
+  <div class="row heading"><h2 id="monoTitle">FPGA 独立运行</h2><a class="button" href="/standalone.csv" download="板端实测.csv">导出板端记录</a></div>
+  <div class="row line"><span id="monoLink">SW2 关闭 · 串口只读</span><span id="monoScene"></span></div>
+  <dl id="monoData"></dl>
+ </section>
+ <div class="left">
+  <section class="work">
+   <div class="row heading">
+    <h2 id="title">台球预测</h2>
+    <div class="row" id="directions" hidden>
+     <button id="fixCue" hidden>平板校色</button>
+     <button data-direction="1">看杆向</button><button data-direction="0">推荐进袋</button>
+    </div>
+    <div class="row" id="actions">
+     <button id="copy" disabled>复制参数</button>
+     <button data-key="lock" id="lock" class="primary" disabled>锁定预测</button>
+     <button data-key="live" id="live" hidden>解除锁定</button>
+    </div>
+   </div>
+   <div id="choices" role="group" aria-label="进袋方案" hidden>
+    <button data-option="0" disabled>一选<span id="route0">—</span><span id="params0"></span></button>
+    <button data-option="1" disabled>二选<span id="route1">—</span><span id="params1"></span></button>
+   </div>
+   <canvas width="1480" height="740" id="plot" aria-label="球位与轨迹"></canvas>
+   <div id="strokeRow" class="row line" hidden>
+    <div class="row"><span class="cuePath">白球</span><span class="objPath">目标球</span><span class="aimPath">推荐</span></div>
+    <div id="bagLegend"><span id="bagKey" hidden>绿圈直入　金圈一库</span></div>
+    <button id="bagScan" hidden>分析六袋</button>
+    <button id="connectCue" hidden>连接平板调杆</button>
+   </div>
+   <div id="alignment" hidden>
+    <div class="row"><span>进袋角度区间</span><strong id="bandLabel">—</strong></div>
+    <div class="row"><div id="angleTrack"><i id="goodRange"></i><i id="needle"></i></div>
+     <strong id="adjust">—</strong><button id="centerCue" disabled>取区间中点</button></div>
+   </div>
+   <div id="cueControl" class="row line" hidden>
+    <div id="turnControl" class="row">
+     <label for="shotAngle">设定角度 °</label><button id="less" aria-label="角度减 0.1">−</button>
+     <input id="shotAngle" type="number" min="0" max="359.9" step="0.1" value="0.0">
+     <button id="more" aria-label="角度加 0.1">＋</button>
+     <input id="rotateSlider" aria-label="拖动角度" type="range" min="0" max="3599" step="1">
+    </div>
+    <div id="powerControl" class="row"><label for="shotpower" id="powerSource">力度</label>
+     <input id="shotpower" aria-label="当前力度" type="number" min="1" max="100" step="1" value="60">
+     <input id="powerSlider" type="range" aria-label="拖动力度" min="1" max="100" step="1">
+    </div>
+    <label id="rackSize">球数<select id="objectCount"><option>1</option><option>2</option><option>3</option></select></label>
+   </div>
+   <div id="large"><div class="row line" id="compareKey" hidden><b>左 · 原图</b><button id="compareClose">结束对比</button><b>右 · 已校正</b></div></div>
+   <div id="catchKey" class="row line" hidden><span>蓝线为实际轨迹</span><span id="catchStatus"></span></div>
+   <div id="catchControl" class="row line" hidden>
+    <label>球速<select id="catchSpeed"><option value="240">慢速</option><option value="360">常速</option><option value="480">快速</option></select></label>
+    <div class="row" id="zones" role="group" aria-label="拦截区域"></div>
+   </div>
+   <div id="padActions" class="row line" hidden>
+    <div class="row"><button id="padPlay" class="primary">出杆</button><button id="useGuide">采用推荐</button><button id="padReplay">慢放</button></div>
+    <div class="row"><button id="padReset">复位</button><button id="padShuffle">换局</button></div>
+   </div>
+   <div id="metrics">
+    <div><span id="la">角度</span><strong id="angle">—</strong></div>
+    <div><span id="lp">路线</span><strong id="power">—</strong></div>
+    <div><span id="lh">目标袋</span><strong id="pocket">—</strong></div>
+    <div><span id="lc">切角</span><strong id="cut">—</strong></div>
+   </div>
+   <div class="row line" id="pool">
+    <label class="row" id="chooseBall">目标球<select id="ball" data-cmd="target"><option value="0">橙球优先</option><option value="1">黄球</option><option value="2">蓝球</option></select></label>
+    <label class="row" id="choosePocket">目标袋<select id="request" data-cmd="pocket"><option value="0">自动</option><option value="1">1 左上</option><option value="2">2 上中</option><option value="3">3 右上</option><option value="4">4 左下</option><option value="5">5 下中</option><option value="6">6 右下</option></select></label>
+   </div>
+  </section>
+  <section id="probability">
+   <div class="row heading">
+    <h2>概率推演</h2>
+    <div class="row"><label>球位误差 <select id="sigma"><option value="0.5">0.50</option><option value="1.25" selected>1.25</option><option value="2.5">2.50</option><option value="4">4.00</option></select></label>
+    <button id="trial" disabled>重新推演</button></div>
+   </div>
+   <div class="distribution">
+    <div><span id="run">直入概率</span><strong id="rate">—</strong><span id="samples"></span></div>
+    <div><div id="bars" aria-label="不同出杆角度的直入概率"></div>
+    <div class="row line axis"><span>−0.6°</span><span id="center">预测角度</span><span>+0.6°</span></div></div>
+   </div>
+  </section>
+ </div>
+ <aside>
+  <section id="preview">
+   <div class="row heading" id="sampling"><h2 id="pictureLabel">板端画面</h2>
+   <select id="stream" aria-label="串口采样"><option value="mixed">画面与参数</option><option value="fast">仅参数</option><option value="image">连续画面</option></select></div>
+   <div id="small"><canvas width="1024" height="600" id="mini" aria-label="板端缩略图，点击取灰"></canvas></div>
+  </section>
+  <section class="tools">
+   <nav aria-label="调节">
+    <button class="on" data-page="effects">效果</button><button data-page="color">调色</button>
+    <button data-page="optics">校准</button><button data-page="system">板卡</button>
+   </nav>
+   <div class="page" id="effects">
+    <div class="four" id="modes">
+     <button data-fx="0" class="on">原图</button><button data-fx="1">灰度</button><button data-fx="2">突出球色</button><button data-fx="3">黑底轮廓</button>
+     <button data-fx="4">原图描边</button><button data-fx="5">反色</button><button data-fx="6">过曝提示</button><button data-fx="7">霓虹边缘</button>
+    </div>
+    <div id="edgeRange"></div>
+    <div class="row line"><label><input type="checkbox" id="split"> 左右对比</label>
+    <button id="resetFx">还原效果</button></div>
+   </div>
+   <div class="page" id="color" hidden>
+    <h3>白平衡</h3>
+    <div class="four"><button data-wb="0">自动</button><button data-wb="1">锁定</button><button data-wb="2">手动</button><button data-wb="3">取灰</button></div>
+    <div id="wbRange"></div><div id="gradeRange"></div>
+    <div class="row line">
+     <label>曲线 <select id="curve"><option value="0">线性</option><option value="1">自然</option><option value="2">提亮</option><option value="3">对比</option></select></label>
+     <label>降噪 <select id="nr"><option value="0">关闭</option><option value="1">轻</option><option value="2">自适应</option><option value="3">强</option></select></label>
+    </div>
+    <div class="row line"><label><input type="checkbox" id="sharp"> 锐化</label><label><input type="checkbox" id="freeze"> 锁定曝光</label></div>
+    <button id="resetGrade">还原调色</button>
+   </div>
+   <div class="page" id="optics" hidden>
+    <div class="row line"><h3>反光校准</h3><span id="darkStatus"></span></div>
+    <div class="four"><button data-glare="1">开启校正</button><button data-glare="3" disabled>左右对比</button><button data-glare="0">关闭校正</button><button data-glare="2">重新采样</button></div>
+    <p id="calStep" role="status"></p>
+    <div class="row line"><span>已补偿采样点</span><output id="corrected"></output></div>
+    <div class="row line"><span>定位点</span><output id="dots"></output></div>
+    <div class="row line"><span>过亮跳过</span><output id="glareCount"></output></div>
+    <div id="calibration"></div><button id="calibrate">平板校色</button>
+   </div>
+   <div class="page" id="system" hidden>
+    <div class="row line">
+     <label>信号 <select id="view" data-cmd="view"><option value="0">正常</option><option value="1">纯画面</option><option value="2">分类</option><option value="3">线性</option></select></label>
+     <label>叠加 <select id="ui" data-cmd="ui"><option value="0">随开关</option><option value="1">关闭</option><option value="2">诊断</option><option value="3">自动</option></select></label>
+    </div>
+    <div class="row line"><label><input type="checkbox" id="assist"> 回传轨迹</label><label><input type="checkbox" id="audit"> DDR 诊断</label></div>
+    <div id="sw" class="four"></div>
+    <dl id="detail"></dl>
+    <button id="restore">恢复默认设置</button>
+   </div>
+  </section>
+ </aside>
+ <section id="records">
+  <div class="row heading">
+   <h2>出杆记录</h2>
+   <div class="row"><label>实际结果 <select id="actual" disabled><option value="-1" disabled>—</option><option value="0">未进袋</option><option value="1">1 号袋</option><option value="2">2 号袋</option><option value="3">3 号袋</option><option value="4">4 号袋</option><option value="5">5 号袋</option><option value="6">6 号袋</option></select></label>
+   <a class="button" href="/records.csv" download="出杆记录.csv">导出 CSV</a></div>
+  </div>
+  <div class="scroll"><table><thead><tr><th>杆次</th><th>球</th><th>角度</th><th>摩擦系数</th><th>预测袋</th><th>直入概率</th><th>角度差</th><th>消失位置</th><th>实际结果</th><th>命中</th></tr></thead><tbody id="history"></tbody></table></div>
+ </section>
+</main>
+<dialog id="linkDialog">
+ <div class="row heading"><h2>平板同步</h2><button id="dismiss">关闭</button></div>
+ <div id="pairStart" class="row line"><select id="address" aria-label="局域网地址"></select><button id="openPair">开启局域网同步</button></div>
+ <div id="pairDetails" hidden>
+  <img id="pairCode" alt="平板扫码打开球桌" hidden>
+  <div id="pairURL"></div>
+  <div class="row line"><output id="pairState"></output><button id="closePair">停止同步</button></div>
+ </div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body>
+</html>

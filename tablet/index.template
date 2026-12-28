@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0c121a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>台球</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <symbol id="pool" viewBox="0 0 24 24"><circle cx="7" cy="15" r="5"/><circle cx="16.5" cy="8" r="5"/><path d="M15 8h3M5 14l1-1"/></symbol>
+ <symbol id="bounce" viewBox="0 0 24 24"><path d="m2 13 6-10 9 14M11 21h11"/><circle cx="17" cy="17" r="2"/></symbol>
+ <symbol id="maze" viewBox="0 0 24 24"><path d="M12 3h9v7h-5v5H8v-5m-5 5V3h5v4h4M3 19v2h11m4 0h3v-6"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M4 9a8 8 0 1 1 1 9M4 3v6h6"/></symbol>
+ <symbol id="reflect" viewBox="0 0 24 24"><path d="M3 20h18M4 4l7 11M6 14l5 1 1-5M16 12l4-7M16 6l4-1 1 4"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-6-7 7 7-7 7"/></symbol>
+ <symbol id="change" viewBox="0 0 24 24"><path d="M3 6h3c5 0 6 12 11 12h4l-3-3m0 6 3-3M3 18h3c2 0 3-3 4-4m4-5c1-2 2-3 4-3h3l-3-3m0 6 3-3"/></symbol>
+</svg>
+<header>
+ <nav aria-label="场景">
+  <button data-mode="0" class="on"><svg><use href="#pool"/></svg>台球</button>
+  <button data-mode="1"><svg><use href="#bounce"/></svg>拦截</button>
+  <button data-mode="2"><svg><use href="#maze"/></svg>迷宫</button>
+ </nav>
+ <div class="tools"><button id="dark" aria-label="反光校准" title="反光校准"><svg><use href="#reflect"/></svg><span>反光校准</span></button></div>
+</header>
+<main>
+ <div id="surface">
+  <div id="rotate" role="slider" aria-label="滑动转杆" aria-valuemin="0" aria-valuemax="359.9" aria-valuenow="0" tabindex="0">
+   <button id="turnUp" aria-label="转杆增加零点一度">＋</button>
+   <div id="scale"><div id="ticks"></div><output id="degrees">0.0°</output></div>
+   <button id="turnDown" aria-label="转杆减少零点一度">−</button>
+  </div>
+ <div class="stage" id="stage">
+  <canvas id="scene" width="2000" height="1040" aria-label="拖动球或点击空白处调整方向"></canvas>
+ </div>
+ </div>
+ <div id="bar">
+  <div class="caption"><span id="hint"></span><div id="side"><label id="ballBox">目标球 <select id="count" aria-label="目标球数量"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select></label><button id="replay">慢放</button><button id="resetBtn"><svg><use href="#reset"/></svg><span>复位</span></button><button id="shuffle"><svg><use href="#change"/></svg>换局</button></div></div>
+  <div id="controls">
+   <div class="panel" id="billiard">
+    <div class="numBox"><label for="angle">角度 <small>°</small></label><button data-adjust="-1" aria-label="角度减 0.1">−</button><input inputmode="decimal" id="angle" value="0.0" maxlength="6" autocomplete="off" aria-label="角度"><button data-adjust="1" aria-label="角度加 0.1">+</button></div>
+    <div class="numBox power"><label for="power">力度</label><input inputmode="numeric" maxlength="3" id="power" value="60" aria-label="力度" autocomplete="off"><input type="range" id="slide" min="1" max="100" value="60" aria-label="拖动力度"></div>
+    <label class="numBox choose" for="expect">预报袋<select id="expect" aria-label="预报袋号"><option value="0">—</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
+   </div>
+   <div class="panel" hidden id="catcher">
+    <label class="numBox"><select id="speed" aria-label="球速"><option value="240">慢速</option><option value="360" selected>常速</option><option value="480">快速</option></select></label>
+    <div id="zones" role="group" aria-label="选择落区"></div>
+    <output id="score"></output>
+   </div>
+   <div class="panel" id="labyrinth" hidden>
+    <button class="pill on" data-tool="wall">画墙 / 擦除</button><button class="pill" data-tool="start">起点</button><button class="pill" data-tool="goal">终点</button>
+    <button id="undoMaze" class="pill" disabled>撤销</button><button id="clear" class="pill">清空</button>
+   </div>
+   <button id="fire"><span id="action">出杆</span><svg><use href="#arrow"/></svg></button>
+  </div>
+ </div>
+</main>
+<script>/*MODEL*/</script>
+<script>/*APP*/</script>
+</body></html>

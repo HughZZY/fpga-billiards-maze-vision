@@ -1,0 +1,14 @@
+/build/
+/tablet/ORACLE.html
+__pycache__/
+*.py[cod]
+.venv/
+*.lic
+*.bit
+*.bmk
+*.db
+*.rpt
+*.qor
+*.log*
+*.zip
+.env
